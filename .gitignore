@@ -19,5 +19,5 @@ Rplots.pdf
 ^.Rproj.user$
 *.rds
 paper.pdf
-out/*.rds
-
+/out/*
+!/out/.gitkeep
