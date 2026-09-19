@@ -8,11 +8,14 @@ csv: out/clean/mig_2012.csv out/clean/mig_2013.csv \
   out/clean/mig_2017.csv out/clean/mig_2018.csv out/clean/mig_2019.csv \
   out/clean/mig_2020.csv out/clean/mig_2021.csv out/clean/mig_2022.csv \
   out/clean/mig_2023.csv out/clean/mig_2024.csv out/clean/mye.csv \
-  out/clean/region_lookup.csv
+  out/clean/region_lookup.csv out/clean/births.csv
 
 out/clean/region_lookup.csv: src/clean_region_lookup.R \
   data/Local_Authority_District_to_Region_(December_2023)_Lookup_in_England.csv
 	Rscript $< 'data/Local_Authority_District_to_Region_(December_2023)_Lookup_in_England.csv' $@
+
+out/clean/births.csv: src/clean_births.R data/myebtablesenglandwales20112024.xlsx
+	Rscript $^ $@
 
 out/clean/mye.csv: src/clean_mye.R data/myebtablesenglandwales20112024.xlsx
 	Rscript $^ $@
@@ -83,7 +86,7 @@ out/ukmig.duckdb: src/build_ukmig.R \
   out/clean/mig_2022.csv \
   out/clean/mig_2023.csv \
   out/clean/mig_2024.csv \
-  out/clean/mye.csv out/clean/region_lookup.csv
+  out/clean/mye.csv out/clean/region_lookup.csv out/clean/births.csv
 	Rscript $^ $@
 
 .PHONY: clean

@@ -62,8 +62,8 @@ Each workbook produces `out/clean/mig_YYYY.csv`, loaded into table `mig`.
   on 2023 local authority boundaries.
 - **Reference period:** population at 30 June in each year, 2011–2024.
 - **Units:** estimated people.
-- **Worksheet used:** `MYEB1`. The components-of-change sheets `MYEB2` and
-  `MYEB3` are not currently ingested.
+- **Worksheets used:** `MYEB1` for population and `MYEB2` for births. `MYEB3`
+  supplies all-sex births totals for validation; other components are not loaded.
 - **Age:** single years 0–89 and ages 90 and above. Source value `90` denotes
   `90+`, according to `Notes`, cell B14; age refers to the mid-year reference point.
 - **Download linked by ONS:** [myebtablesenglandwales20112024.xlsx](https://www.ons.gov.uk/file?uri=%2Fpeoplepopulationandcommunity%2Fpopulationandmigration%2Fpopulationestimates%2Fdatasets%2Festimatesofthepopulationforenglandandwales%2Fmid2011tomid2024detailedtimeseries%2Fmyebtablesenglandwales20112024.xlsx).
@@ -72,6 +72,37 @@ Each workbook produces `out/clean/mig_YYYY.csv`, loaded into table `mig`.
 - **Local release date:** not yet established.
 - **Processing:** [clean_mye.R](../src/clean_mye.R) produces
   `out/clean/mye.csv`, loaded into table `mye`.
+
+## Births, years ending June 2012–2024
+
+- **Publisher and edition:** ONS, *Estimates of the population for England and
+  Wales*, **Mid-2011 to mid-2024 detailed time series**, linked above.
+- **Local file:** `myebtablesenglandwales20112024.xlsx`, already preserved with
+  Git LFS. This addition uses the existing file, not a newer website edition.
+- **Worksheet and fields:** `MYEB2`, `births_2012` through `births_2024`, by
+  local authority and sex. Only age-zero rows contain nonzero births.
+- **Period:** the twelve months ending 30 June of the indicated year (Notes,
+  cell B18), starting with July 2011–June 2012 and ending with July 2023–June 2024.
+- **Coverage:** 318 local authorities in England and Wales on April 2023
+  boundaries, sex of child, and mother's usual residence.
+- **Units:** birth counts used in the mid-year population estimates. These
+  include births of infants who subsequently die; they are not the population
+  aged zero at the end of the year.
+- **Method:** [ONS mid-2024 methods guide, section 3: Births](https://www.ons.gov.uk/peoplepopulationandcommunity/populationandmigration/populationestimates/methodologies/populationestimatesforenglandandwalesmid2022methodsguide#births).
+  ONS uses date of birth, not registration date. For population estimation, births
+  in England and Wales to nonresident mothers act as a proxy for births abroad
+  to residents; their local authorities are imputed using the distribution of
+  known births. Thus this is the population-estimation component rather than
+  simply an unadjusted resident-mother registration tabulation.
+- **Validation:** check nonzero births occur only at age zero, complete LA/sex/year
+  keys, nonnegative finite counts, and every LA/year total against `MYEB3`.
+- **Processing:** [clean_births.R](../src/clean_births.R) produces
+  `out/clean/births.csv`, loaded into table `births`. Source age is omitted because
+  all births belong to the cohort born during that period; no age harmonization
+  or survival adjustment is applied.
+- **Purpose:** supply an input to cohort-based infant exposure calculations in
+  downstream extraction projects. Those projects choose the exposure assumptions;
+  `ukmig` does not convert births into person-years.
 
 ## Local authority to region lookup
 

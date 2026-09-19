@@ -19,13 +19,14 @@ command::cmd_assign(
   .mig2024 = "out/clean/mig_2024.csv",
   .mye = "out/clean/mye.csv",
   .lookup = "out/clean/region_lookup.csv",
+  .births = "out/clean/births.csv",
   .out = "out/ukmig.duckdb"
 )
 
 migration_files <- c(.mig2012, .mig2013, .mig2014, .mig2015, .mig2016,
                      .mig2017, .mig2018, .mig2019, .mig2020, .mig2021,
                      .mig2022, .mig2023, .mig2024)
-stopifnot(all(file.exists(c(migration_files, .mye, .lookup))))
+stopifnot(all(file.exists(c(migration_files, .mye, .lookup, .births))))
 if (file.exists(paste0(.out, ".wal"))) {
   stop("Close and checkpoint the existing database before replacing it: ", .out)
 }
@@ -56,6 +57,14 @@ tryCatch({
     value DOUBLE NOT NULL CHECK (isfinite(value) AND value >= 0),
     PRIMARY KEY (ladcode23, age, sex, time)
   )")
+  dbExecute(con, "CREATE TABLE births (
+    ladcode23 VARCHAR NOT NULL, laname23 VARCHAR NOT NULL,
+    country VARCHAR NOT NULL CHECK (country IN ('E', 'W')),
+    sex VARCHAR NOT NULL CHECK (sex IN ('Female', 'Male')),
+    time INTEGER NOT NULL,
+    value DOUBLE NOT NULL CHECK (isfinite(value) AND value >= 0),
+    PRIMARY KEY (ladcode23, sex, time)
+  )")
   dbExecute(con, "CREATE TABLE region_lookup (
     lad23cd VARCHAR PRIMARY KEY, lad23nm VARCHAR NOT NULL,
     rgn23cd VARCHAR NOT NULL, region VARCHAR NOT NULL
@@ -64,7 +73,7 @@ tryCatch({
   ## Migration ----------------------------------------------------------------
 
   # Load one year at a time. The input view has explicit types and is temporary;
-  # only the three source tables are stored in the finished database.
+  # only the four source tables are stored in the finished database.
   for (i in seq_along(migration_files)) {
     year <- 2011L + i
     path <- migration_files[i]
@@ -127,6 +136,27 @@ tryCatch({
   stopifnot(identical(as.list(lookup), as.list(loaded)))
   message("Validated region lookup: ", nrow(loaded), " rows")
 
+  ## Births -------------------------------------------------------------------
+
+  births <- readr::read_csv(.births, col_types = "ccccid")
+  readr::stop_for_problems(births)
+  stopifnot(identical(names(births),
+                     c("ladcode23", "laname23", "country", "sex", "time", "value")),
+            nrow(births) == 318L * 2L * 13L, !anyNA(births),
+            setequal(births$time, 2012:2024))
+  births <- births[order(births$ladcode23, births$sex, births$time, method = "radix"), ]
+  dbAppendTable(con, "births", births)
+  loaded <- dbGetQuery(con, "SELECT * FROM births ORDER BY ladcode23, sex, time")
+  stopifnot(identical(as.list(births), as.list(loaded)))
+  # Births and endpoint population must agree on LA, sex, year and geography.
+  unmatched_births <- dbGetQuery(con, "SELECT b.ladcode23 FROM births AS b
+    ANTI JOIN mye AS p ON b.ladcode23 = p.ladcode23 AND b.sex = p.sex
+      AND b.time = p.time AND p.age = '0'
+      AND b.laname23 = p.laname23 AND b.country = p.country")
+  stopifnot(nrow(unmatched_births) == 0L)
+  message("Validated births: ", nrow(loaded), " rows")
+  rm(births, loaded)
+
   ## Geography coverage -------------------------------------------------------
 
   # This is an England-only lookup. Retain Welsh and other UK codes in the data
@@ -135,6 +165,7 @@ tryCatch({
       SELECT DISTINCT outla AS code FROM mig WHERE starts_with(outla, 'E')
       UNION SELECT DISTINCT inla FROM mig WHERE starts_with(inla, 'E')
       UNION SELECT DISTINCT ladcode23 FROM mye WHERE starts_with(ladcode23, 'E')
+      UNION SELECT DISTINCT ladcode23 FROM births WHERE starts_with(ladcode23, 'E')
     )
     SELECT code FROM english_codes
     ANTI JOIN region_lookup ON code = lad23cd ORDER BY code")

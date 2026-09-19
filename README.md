@@ -14,8 +14,8 @@ it supplies a versioned ZIP containing a CSV and a README to the research projec
 See [the extraction handoff](docs/extraction-handoff.md) for the layout and workflow.
 
 Standalone cleaning scripts cover migration for 2012–2024, population estimates
-from MYEB1, and the England region lookup. The database builder loads these
-cleaned inputs into `out/ukmig.duckdb`.
+from MYEB1, births from MYEB2, and the England region lookup. The database builder
+loads these cleaned inputs into `out/ukmig.duckdb`.
 
 ## Build the database
 
@@ -39,7 +39,7 @@ directly, and dplyr is used only for in-memory data.
 make
 ```
 
-The default target is `out/ukmig.duckdb`. `src/build_ukmig.R` declares all 15
+The default target is `out/ukmig.duckdb`. `src/build_ukmig.R` declares all 16
 cleaned CSV inputs and the database output through `command::cmd_assign()`;
 Make tracks these files and the builder as explicit dependencies. No Excel files
 are read by the database builder. Changed CSV inputs cause a full database rebuild.
@@ -54,7 +54,7 @@ make csv
 ```
 
 This builds `out/clean/mig_2012.csv` through `out/clean/mig_2024.csv`,
-`out/clean/mye.csv`, and `out/clean/region_lookup.csv`.
+`out/clean/mye.csv`, `out/clean/births.csv`, and `out/clean/region_lookup.csv`.
 Each output has its own standalone script and explicit
 Makefile rule. The default sequential build limits peak memory use. The scripts
 require `readxl`, `dplyr`, `tidyr`, `readr`, `command`, and an installed `agetime`
@@ -65,6 +65,7 @@ To build an individual output, use its path as the target, for example:
 ```sh
 make out/clean/mig_2024.csv
 make out/clean/mye.csv
+make out/clean/births.csv
 make out/clean/region_lookup.csv
 ```
 
@@ -72,7 +73,8 @@ Migration scripts retain the source age coverage, including gaps in older years
 and `100+` in 2022–2024. Each script documents its own interpretation. The 2022
 and 2023 workbooks contain revised estimates published on 30 July 2025.
 
-`src/clean_mye.R` reads only MYEB1; MYEB2 and MYEB3 are deliberately deferred.
+`src/clean_mye.R` reads population counts from MYEB1. Births are handled
+separately by `src/clean_births.R`; other components of change remain deferred.
 Its output columns are `ladcode23`, `laname23`, `country`, `age`, `sex`, `time`,
 and `value`. It retains England and Wales, years 2011–2024, and ages `0`–`89`
 and `90+`. Geography codes, names, country, age, and sex are text; `time` is an
@@ -86,6 +88,39 @@ checks unique LA codes, complete fields, and a one-to-one correspondence between
 region codes and names. Source-specific edits are documented in the script.
 
 Use `make csv` to run only the cleaning steps, or `make` to build the database too.
+
+## Births and their purpose
+
+The ONS **Mid-2011 to mid-2024 detailed time series** workbook already preserved
+in `data/` provides population in MYEB1 and births in MYEB2. No new download is
+required. `src/clean_births.R` produces `out/clean/births.csv`, with columns
+`ladcode23`, `laname23`, `country`, `sex`, `time`, and `value`. The database loads
+this into a separate `births` table, retaining England and Wales and both sexes.
+It contains 8,268 rows: 318 local authorities × 2 sexes × 13 years.
+
+`time` is the ending year: `2012` means births from 1 July 2011 to 30 June 2012.
+Values are birth counts by sex of child and mother's usual residence, on the
+same 2023 local authority geography used by population. Notes cell B18 defines
+the period. Nonzero births occur only on source age-zero rows; the cleaner
+checks the other age rows are zero before dropping them. The births table has
+no age column: the source row does not describe mother's age or infant survival.
+Source counts and zeros are retained without rounding. Each local-authority/year
+total, summed across sexes, is reconciled against MYEB3. The builder checks the
+loaded values and their geographic alignment with the age-zero population.
+
+Births are needed because migration ages refer to the end of the period.
+Exposure for a birth cohort cannot generally be calculated by averaging the
+same age group's population at the two endpoints. The youngest cohort is born
+during the period and has no preceding population endpoint; birth counts supply
+an additional input for estimating its exposure. These are births during the
+year, not counts of infants surviving to its end, and not person-years.
+
+`ukmig` stores the source birth counts only. The companion extraction project
+owns assumptions about within-year birth timing, mortality and migration and
+any resulting exposure formula. Annual counts do not resolve monthly timing.
+Adding this table does not update existing research ZIPs or their exposure terms.
+See [source metadata](data/README.md#births-years-ending-june-20122024) for the
+ONS definitions and the distinction from unadjusted registration statistics.
 
 ## Build the 2012 migration CSV
 
@@ -175,8 +210,9 @@ Each processing script is standalone, creates one output, and declares its
 inputs, options, and output through `command::cmd_assign()`. Scripts communicate
 through files. Do not use `source()`.
 
-Start with one cleaning script per workbook, producing one cleaned CSV, plus
-a cleaning script for the geography lookup. Each workbook script explicitly
+Use one cleaning script per source table, producing one cleaned CSV, plus
+a cleaning script for the geography lookup. A workbook may supply several source
+tables, as with population and births. Each workbook-reading script explicitly
 specifies its filename, sheet, column types, skipped rows, transformations, and
 validation checks. Differences between years remain visible in their scripts.
 
@@ -237,13 +273,14 @@ no common age-cutoff setting.
 One script, `src/build_ukmig.R`, creates and populates `out/ukmig.duckdb` from the
 cleaned CSVs. Workbook-cleaning scripts have no database responsibilities.
 
-The database contains three tables:
+The database contains four tables:
 
 | Table | Contents | Unique key |
 | --- | --- | --- |
 | `mig` | Migration CSVs for 2012–2024 combined | `outla`, `inla`, `age`, `sex`, `time` |
 | `mye` | MYEB1 population counts for 2011–2024 | `ladcode23`, `age`, `sex`, `time` |
 | `region_lookup` | December 2023 England LA-to-region lookup | `lad23cd` |
+| `births` | MYEB2 births, years ending June 2012–2024 | `ladcode23`, `sex`, `time` |
 
 Column types are explicit: geography codes, names, country, sex, and age labels
 are `VARCHAR`; years are `INTEGER`; estimates are `DOUBLE`. Source age intervals,
