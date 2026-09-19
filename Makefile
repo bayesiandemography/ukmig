@@ -1,8 +1,6 @@
 
-AGE_OPEN := 90
-
 .PHONY: all
-all: out/mig.duckdb
+all: out/ukmig.duckdb
 
 .PHONY: csv
 csv: out/clean/mig_2012.csv out/clean/mig_2013.csv \
@@ -71,23 +69,22 @@ out/clean/mig_2024.csv: src/clean_mig_2024.R \
   data/detailedestimates2024on2023las.xlsx
 	Rscript $^ $@
 
-out/mig.duckdb: src/mig.R \
-  data/detailedestimates2012on2021and2023las.xlsx \
-  data/detailedestimates2013on2021and2023las.xlsx \
-  data/detailedestimates2014on2021and2023las.xlsx \
-  data/detailedestimates2015on2021and2023las.xlsx \
-  data/detailedestimates2016on2021and2023las.xlsx \
-  data/detailedestimates2017on2021and2023las.xlsx \
-  data/detailedestimates2018on2021and2023las.xlsx \
-  data/detailedestimates2019on2021and2023las.xlsx \
-  data/detailedestimates2020on2021and2023las.xlsx \
-  data/detailedestimates2021on2021and2023las.xlsx \
-  data/detailedestimates2022on2023las.xlsx \
-  data/detailedestimates2023on2023las.xlsx \
-  data/detailedestimates2024on2023las.xlsx
-	Rscript $^ $@ --age_open=$(AGE_OPEN)
-
-
+out/ukmig.duckdb: src/build_ukmig.R \
+  out/clean/mig_2012.csv \
+  out/clean/mig_2013.csv \
+  out/clean/mig_2014.csv \
+  out/clean/mig_2015.csv \
+  out/clean/mig_2016.csv \
+  out/clean/mig_2017.csv \
+  out/clean/mig_2018.csv \
+  out/clean/mig_2019.csv \
+  out/clean/mig_2020.csv \
+  out/clean/mig_2021.csv \
+  out/clean/mig_2022.csv \
+  out/clean/mig_2023.csv \
+  out/clean/mig_2024.csv \
+  out/clean/mye.csv out/clean/region_lookup.csv
+	Rscript $^ $@
 
 .PHONY: clean
 clean:

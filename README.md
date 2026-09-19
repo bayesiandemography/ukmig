@@ -1,13 +1,49 @@
 # ukmig
 
-This project will build a DuckDB database, `ukmig`, containing cleaned versions
-of the input data for reuse across multiple projects. An England-regions dataset
-will be one downstream use of the database.
+This project builds, maintains, and extends a DuckDB database, `ukmig`, containing
+cleaned source data for reuse across multiple analytical projects. New releases
+may add years, revise earlier estimates, or introduce additional sources.
 
-This document records the agreed processing design. Standalone cleaning scripts
-now cover migration for 2012–2024, population estimates from MYEB1, and the
-England region lookup. Database
-construction and the regional dataset still use the old pipeline.
+See [data/README.md](data/README.md) for source provenance, file coverage,
+publisher links, and outstanding metadata for the original inputs.
+
+The project's scope ends at a validated, documented database. Each research
+project has a small companion extraction project, maintained separately from
+both `ukmig` and the core research project. Only the companion accesses `ukmig`;
+it supplies a versioned ZIP containing a CSV and a README to the research project.
+See [the extraction handoff](docs/extraction-handoff.md) for the layout and workflow.
+
+Standalone cleaning scripts cover migration for 2012–2024, population estimates
+from MYEB1, and the England region lookup. The database builder loads these
+cleaned inputs into `out/ukmig.duckdb`.
+
+## Build the database
+
+The project uses `renv` to record R and package versions in `renv.lock`.
+From the project root, restore the recorded packages once before building:
+
+```r
+renv::restore()
+```
+
+The project `.Rprofile` activates `renv` for R sessions and `Rscript` commands.
+The lockfile records R 4.6.1; `renv` installs packages, not R itself.
+`agetime` is pinned to a GitHub commit, so restoring it does not require a
+sibling checkout. Other dependencies, including `command`, come from CRAN.
+After an intentional dependency change, run `renv::snapshot()` and commit the
+updated lockfile. Keep the project library and generated database out of Git.
+`renv`'s inferred `dbplyr` dependency is excluded: database queries use DBI
+directly, and dplyr is used only for in-memory data.
+
+```sh
+make
+```
+
+The default target is `out/ukmig.duckdb`. `src/build_ukmig.R` declares all 15
+cleaned CSV inputs and the database output through `command::cmd_assign()`;
+Make tracks these files and the builder as explicit dependencies. No Excel files
+are read by the database builder. Changed CSV inputs cause a full database rebuild.
+The builder requires the R packages `DBI`, `duckdb`, `readr`, and `command`.
 
 ## Build the cleaned CSVs
 
@@ -49,8 +85,7 @@ all 296 local authorities and their assignments to nine regions. Validation
 checks unique LA codes, complete fields, and a one-to-one correspondence between
 region codes and names. Source-specific edits are documented in the script.
 
-CSV ingestion into DuckDB remains to implement. The default `make` target still
-invokes the old database pipeline; use `make csv` for the new cleaning steps.
+Use `make csv` to run only the cleaning steps, or `make` to build the database too.
 
 ## Build the 2012 migration CSV
 
@@ -84,8 +119,7 @@ the missing 109 and 110 columns are not filled, and 111 is not reinterpreted as
 an open-ended age group. It checks the source structure and keys, age labels,
 values, row count, and totals by age before writing its sole output.
 
-The default `make` target still runs the old database pipeline during this
-transition. Use the explicit CSV target above for the new processing step.
+Use the explicit CSV target above to rebuild only this cleaning step.
 
 ## Build the 2013 migration CSV
 
@@ -119,9 +153,11 @@ Original workbooks and lookup files in data/
     -> Clean intermediate CSV files
     -> One database-building script
     -> out/ukmig.duckdb
-    -> Project-specific processing
-    -> England-regions dataset (and other future datasets)
 ```
+
+Separate companion extraction projects read the database and create ZIP inputs
+for research projects. Research projects consume those preserved ZIPs and do not
+access the database. Extraction scripts are not build targets in this project.
 
 The intermediate CSVs are cleaned source tables, rather than worksheet dumps or
 data already tailored to the England-regions analysis. They allow the database
@@ -159,8 +195,8 @@ independently rebuildable.
 
 ## Age representation
 
-Use the R package `agetime`, developed in the sibling directory `../agetime`,
-to interpret and manipulate age intervals.
+Use the R package `agetime`, at the revision recorded in `renv.lock`, to
+interpret and manipulate age intervals.
 
 - Store age as a single text column using `agetime` interval labels, such as
   `"0"`, `"5-9"`, and `"100+"`.
@@ -198,17 +234,61 @@ no common age-cutoff setting.
 
 ## Database construction
 
-One script will create and populate `out/ukmig.duckdb` from the cleaned CSVs.
-Workbook-cleaning scripts will have no database responsibilities.
+One script, `src/build_ukmig.R`, creates and populates `out/ukmig.duckdb` from the
+cleaned CSVs. Workbook-cleaning scripts have no database responsibilities.
 
-The database builder will define column types explicitly, including text types
-for geography codes and age labels, and validate the loaded tables. The initial
-tables will cover migration, population estimates, and the regional lookup.
+The database contains three tables:
 
-The planned approach is to rebuild the database from the cleaned inputs rather
-than maintain incremental inserts and updates. Build and validate a temporary
-database, close it, and replace the previous successful database only after the
-build succeeds.
+| Table | Contents | Unique key |
+| --- | --- | --- |
+| `mig` | Migration CSVs for 2012–2024 combined | `outla`, `inla`, `age`, `sex`, `time` |
+| `mye` | MYEB1 population counts for 2011–2024 | `ladcode23`, `age`, `sex`, `time` |
+| `region_lookup` | December 2023 England LA-to-region lookup | `lad23cd` |
+
+Column types are explicit: geography codes, names, country, sex, and age labels
+are `VARCHAR`; years are `INTEGER`; estimates are `DOUBLE`. Source age intervals,
+geographic coverage, and zero values are preserved. No regional filtering or
+age harmonization occurs during loading.
+
+The builder reconciles row counts and totals against the CSVs and checks unique
+keys. Every English LA appearing in migration or population must have a region
+lookup entry; Welsh and other UK codes need not appear in this England-only
+lookup. Migration uniqueness is validated during the build rather than maintained
+with a large primary-key index. The smaller tables have primary-key constraints.
+
+Rebuild the database from the cleaned inputs rather than maintain incremental
+inserts and updates. Build and validate a temporary database in the output
+directory, close it, and replace the previous successful database only after
+success. A failed build leaves the previous database intact. Close database
+clients before rebuilding; do not replace a database with an outstanding WAL.
+The builder limits DuckDB memory to 2 GB and uses two threads to keep resource
+use bounded; these are execution settings, not data transformations.
+
+## Versions and downstream reproducibility
+
+Git history preserves the cleaning code, build code and source documentation.
+Original Excel inputs are preserved with Git LFS; the current lookup CSV is
+tracked directly by Git. New original inputs should also be preserved with Git
+LFS. A commit therefore identifies the source files and code for a database build.
+
+`out/ukmig.duckdb` is a rebuildable working resource. Whole-database snapshots
+are no longer part of the workflow. Each companion extraction project creates a
+named ZIP containing `data.csv` and `README.md`; the research project preserves
+that ZIP with Git LFS and explicitly selects it as its input. New extracts get
+new filenames; updating an analysis is an explicit research-project change.
+
+The ZIP's README records the `ukmig` commit used to build the database, the
+extraction-code commit, extraction settings, and the CSV's definitions. Build
+from committed inputs and code before producing an extract; merely recording
+the current commit does not establish which code built an existing database.
+After changing checkouts, regenerate cleaned outputs as well as the database;
+Make timestamps alone cannot establish their provenance.
+
+This system needs no release manifests, metadata tables, checksums, row-level
+versioning or schema versions. The basic database structure is assumed stable;
+a radical change can become a new project. Reproducing a research analysis needs
+only its supplied ZIP and analysis code. Regenerating that ZIP additionally needs
+the companion project and `ukmig`.
 
 ## Validation and audit trail
 
@@ -217,9 +297,10 @@ failure. Checks should cover expected columns and years, key uniqueness,
 recognized codes and labels, missing values, and reconciliation of totals where
 appropriate. Checks must respect genuine differences between sources.
 
-The basic audit trail consists of unchanged original inputs, version-controlled
-source-specific scripts, explicit Makefile dependencies, and inspectable cleaned
-CSVs. Source-specific exclusions or corrections must be visible in the code.
+The basic audit trail consists of original inputs preserved by Git/Git LFS,
+version-controlled source-specific scripts and source notes, explicit Makefile
+dependencies, and inspectable cleaned CSVs. Source-specific exclusions or
+corrections must be visible in the code.
 
 Document minor, non-controversial source interpretations and edits in comments
 beside the relevant transformations in each worksheet-specific ingestion script.
@@ -234,10 +315,10 @@ their sole outputs; cleaning scripts will not also write reports. Useful report
 contents include source filenames and sheets, input checksums, code and package
 versions (including `agetime`), row counts, age labels, and total reconciliations.
 
-## England-regions dataset
+## Downstream example: England-regions dataset
 
-The England-regions dataset is one application of `ukmig`, not the definition of
-the database's scope. Its build will own:
+The England-regions dataset will be built by a companion extraction project
+outside this repository. That companion will own:
 
 - Selection of the relevant geography and mapping local authorities to regions.
 - Decisions about including within-region flows and flows across England's

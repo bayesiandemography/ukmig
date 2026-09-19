@@ -1,0 +1,99 @@
+# Source data
+
+This folder holds the original inputs to `ukmig`. Keep these files unchanged;
+cleaned data are written to `out/clean/`. This catalogue describes the local
+files, using the source interpretations recorded in the cleaning scripts and
+the publisher pages linked below. Metadata compiled on 19 September 2026.
+
+Original download dates and exact download URLs were not recorded. The links
+below identify publisher collections, not verified downloads of these exact
+local copies. Publisher pages may now offer newer or revised data.
+
+## Internal migration, 2012–2024
+
+- **Publisher:** Office for National Statistics (ONS).
+- **Source collection:** [Internal migration in England and Wales](https://www.ons.gov.uk/peoplepopulationandcommunity/populationandmigration/populationestimates/datasets/internalmigrationinenglandandwales).
+- **Measure:** unrounded estimates of internal migration moves, by origin local
+  authority (`outla`), destination local authority (`inla`), age and sex.
+- **Reference period:** year ending June of the stated year; age at 30 June.
+- **Coverage:** moves involving England or Wales, including flows to and from
+  Scotland and Northern Ireland. Excludes international moves, within-local-
+  authority moves, and moves solely within Scotland and/or Northern Ireland.
+- **Geography used here:** 2023 local authority boundaries. The 2012–2021
+  workbooks also provide 2021-boundary sheets; those are not used in this build.
+- **Source notes:** the workbooks' `User information` sheets; interpretations
+  are documented in `src/clean_mig_YYYY.R`.
+
+| Year | Local filename | Worksheet used |
+| --- | --- | --- |
+| 2012 | `detailedestimates2012on2021and2023las.xlsx` | `2012 on 2023 LAs` |
+| 2013 | `detailedestimates2013on2021and2023las.xlsx` | `2013 on 2023 LAs` |
+| 2014 | `detailedestimates2014on2021and2023las.xlsx` | `2014 on 2023 LAs` |
+| 2015 | `detailedestimates2015on2021and2023las.xlsx` | `2015 on 2023 LAs` |
+| 2016 | `detailedestimates2016on2021and2023las.xlsx` | `2016 on 2023 LAs` |
+| 2017 | `detailedestimates2017on2021and2023las.xlsx` | `2017 on 2023 LAs` |
+| 2018 | `detailedestimates2018on2021and2023las.xlsx` | `2018 on 2023 LAs` |
+| 2019 | `detailedestimates2019on2021and2023las.xlsx` | `2019 on 2023 LAs` |
+| 2020 | `detailedestimates2020on2021and2023las.xlsx` | `2020 on 2023 LAs` |
+| 2021 | `detailedestimates2021on2021and2023las.xlsx` | `2021 on 2023 LAs` |
+| 2022 | `detailedestimates2022on2023las.xlsx` | `IM2022 on 2023 LAs` |
+| 2023 | `detailedestimates2023on2023las.xlsx` | `IM2023 on 2023 LAs` |
+| 2024 | `detailedestimates2024on2023las.xlsx` | `IM2024 on 2023 LAs` |
+
+The 2022 and 2023 local files contain revised estimates published on 30 July
+2025, as recorded in their cleaning scripts with reference to `User information`,
+section 7. Release dates for the other local migration files are not recorded
+here and should not be inferred from the current collection page.
+
+Age coverage varies across 2012–2021: the supplied single-year ages and any gaps
+are retained, with no inferred open-ended group. The 2022–2024 files explicitly
+use ages 0–99 and `100+`. Cleaning retains all supplied flows and zero values.
+Each workbook produces `out/clean/mig_YYYY.csv`, loaded into table `mig`.
+
+## Mid-year population estimates, 2011–2024
+
+- **Publisher:** Office for National Statistics (ONS).
+- **Source collection:** [Estimates of the population for England and Wales](https://www.ons.gov.uk/peoplepopulationandcommunity/populationandmigration/populationestimates/datasets/estimatesofthepopulationforenglandandwales).
+- **Edition listed on that page:** `Mid-2011 to mid-2024 detailed time series`
+  (43.8 MB). Collection and edition listing checked on 19 September 2026;
+  the remote workbook has not been compared byte-for-byte with the local copy.
+- **Local file:** `myebtablesenglandwales20112024.xlsx`.
+- **Coverage of this file:** England and Wales, by local authority, age and sex,
+  on 2023 local authority boundaries.
+- **Reference period:** population at 30 June in each year, 2011–2024.
+- **Units:** estimated people.
+- **Worksheet used:** `MYEB1`. The components-of-change sheets `MYEB2` and
+  `MYEB3` are not currently ingested.
+- **Age:** single years 0–89 and ages 90 and above. Source value `90` denotes
+  `90+`, according to `Notes`, cell B14; age refers to the mid-year reference point.
+- **Download linked by ONS:** [myebtablesenglandwales20112024.xlsx](https://www.ons.gov.uk/file?uri=%2Fpeoplepopulationandcommunity%2Fpopulationandmigration%2Fpopulationestimates%2Fdatasets%2Festimatesofthepopulationforenglandandwales%2Fmid2011tomid2024detailedtimeseries%2Fmyebtablesenglandwales20112024.xlsx).
+  The linked filename matches the local file. Retrieval timed out during
+  verification, so file contents have not been compared.
+- **Local release date:** not yet established.
+- **Processing:** [clean_mye.R](../src/clean_mye.R) produces
+  `out/clean/mye.csv`, loaded into table `mye`.
+
+## Local authority to region lookup
+
+- **Local file:** `Local_Authority_District_to_Region_(December_2023)_Lookup_in_England.csv`.
+- **Source attribution:** ONS Open Geography Portal, based on the local file's
+  name and structure. The exact catalogue item and download URL still need
+  confirmation; [the portal](https://geoportal.statistics.gov.uk/) is the
+  publisher entry point.
+- **Geography vintage:** December 2023, as stated in the local filename.
+- **Coverage:** 296 English local authorities, assigned to nine regions.
+- **Source columns:** `LAD23CD`, `LAD23NM`, `RGN23CD`, `RGN23NM`, `ObjectId`.
+  Codes and names identify local authorities and regions; `ObjectId` is a source
+  row identifier and is omitted from the cleaned output.
+- **Release date:** not recorded.
+- **Processing:** [clean_region_lookup.R](../src/clean_region_lookup.R) produces
+  `out/clean/region_lookup.csv`, loaded into table `region_lookup`.
+
+## Maintaining this record
+
+When adding or replacing a source, record its publisher, dataset title, exact
+download or edition URL, download date, release/revision date, local filename,
+coverage, geography vintage, and applicable licence/attribution statement.
+Licence statements for these exact local editions have not yet been captured.
+Keep unknown details explicit rather than using filesystem timestamps as
+download dates. Keep transformation details beside the relevant cleaning code.
