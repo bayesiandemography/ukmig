@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this database, please cite it as below."
+title: "ukmig: a database of cleaned ONS internal migration and population statistics for local authorities in England and Wales"
+type: software
+authors:
+  - family-names: Bryant
+    given-names: John
+    orcid: "https://orcid.org/0000-0002-8010-9748"
+repository-code: "https://github.com/bayesiandemography/ukmig"
+license: MIT
+abstract: >-
+  Source data, cleaning scripts and build code for a DuckDB database of
+  internal migration (2012-2024), mid-year population (2011-2024), births
+  (2012-2024) and a local authority to region lookup, from the Office for
+  National Statistics. Code is MIT-licensed. Source data are Crown copyright,
+  used under the Open Government Licence v3.0.
+keywords:
+  - internal migration
+  - population estimates
+  - England and Wales
+  - local authorities

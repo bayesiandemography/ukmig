@@ -48,7 +48,9 @@ Place two files at the archive root:
   for geography codes and age labels.
 - `README.md`: dataset title, creation date, coverage, row meaning, column names,
   types and units, unique key, age and time definitions, extraction choices,
-  applicable source attribution, `ukmig` build commit and extraction-code commit.
+  source attribution (as specified in
+  [data/README.md](../data/README.md#licence-and-attribution)), `ukmig` build
+  commit and extraction-code commit.
 
 Record settings that affect the data. Ordinary prose is sufficient; no separate
 manifest, metadata database or schema-version system is required. The archive
@@ -80,3 +82,19 @@ reproduction then needs only the preserved input; regeneration of the extract
 is a separate workflow requiring the two producer repositories. Restore the
 central project's packages from its committed `renv.lock` when rebuilding it.
 Companion and research projects manage their own dependencies independently.
+
+## Example: England-regions dataset
+
+The England-regions dataset will be built by a companion extraction project
+outside this repository. That companion will own:
+
+- Selection of the relevant geography and mapping local authorities to regions.
+- Decisions about including within-region flows and flows across England's
+  boundary.
+- Harmonization of age groups across migration and population data.
+- Alignment of reference periods and joins between migration and population.
+- Regional aggregation and validation of the final dataset.
+
+The precise output structure, flow coverage, target age classification, and
+time alignment remain to be settled. These choices must not restrict the source
+detail retained for other projects.

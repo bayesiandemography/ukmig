@@ -106,25 +106,63 @@ Each workbook produces `out/clean/mig_YYYY.csv`, loaded into table `mig`.
 
 ## Local authority to region lookup
 
+- **Publisher:** Office for National Statistics (ONS), Open Geography Portal.
 - **Local file:** `Local_Authority_District_to_Region_(December_2023)_Lookup_in_England.csv`.
-- **Source attribution:** ONS Open Geography Portal, based on the local file's
-  name and structure. The exact catalogue item and download URL still need
-  confirmation; [the portal](https://geoportal.statistics.gov.uk/) is the
-  publisher entry point.
-- **Geography vintage:** December 2023, as stated in the local filename.
+- **Catalogue item:** [Local Authority District to Region (April 2023) Lookup in EN](https://geoportal.statistics.gov.uk/datasets/ecc34decb1e5465b96bf055b4524edbf)
+  (item `ecc34decb1e5465b96bf055b4524edbf`, feature service `LAD23_RGN23_EN_LU`).
+  The portal describes it as "a lookup file between local authority districts
+  and regions in England as at 1st April 2023". The item was created on
+  22 November 2023 and last modified on 11 August 2025.
+- **Identification:** checked on 3 December 2026. The portal has no item titled
+  "December 2023": its LAD-to-region lookups for that period are April 2023 and
+  December 2024. The April 2023 item's 296 rows and its fields (`LAD23CD`,
+  `LAD23NM`, `RGN23CD`, `RGN23NM`, `ObjectId`) are identical to the local
+  file's. The local filename's "December 2023" is therefore probably an earlier
+  title for the same item, but this has not been confirmed.
+- **Geography vintage:** 2023 local authority districts (`LAD23`) and regions
+  (`RGN23`).
 - **Coverage:** 296 English local authorities, assigned to nine regions.
 - **Source columns:** `LAD23CD`, `LAD23NM`, `RGN23CD`, `RGN23NM`, `ObjectId`.
   Codes and names identify local authorities and regions; `ObjectId` is a source
   row identifier and is omitted from the cleaned output.
-- **Release date:** not recorded.
+- **Download date:** 2 March 2026.
 - **Processing:** [clean_region_lookup.R](../src/clean_region_lookup.R) produces
   `out/clean/region_lookup.csv`, loaded into table `region_lookup`.
+
+## Licence and attribution
+
+All the original inputs are Crown copyright and are supplied by ONS under the
+[Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)
+(OGL). The OGL allows the data to be copied, published, distributed and
+adapted, including commercially, provided the source is acknowledged. It does
+not cover logos, and it does not allow anyone to suggest that ONS endorses
+their use of the data. The data are supplied "as is", without warranty.
+
+- **Migration and population workbooks.** Their cover and notes sheets state
+  that they may be re-used under the OGL, and ask for the accreditation
+  "Source: Office for National Statistics licensed under the Open Government
+  Licence". The 2012 migration workbook is marked © Crown copyright 2023, and
+  the 2024 workbook © Crown copyright 2025.
+- **Region lookup.** The catalogue item's licence points to
+  [ONS geography licences](https://www.ons.gov.uk/methodology/geography/licences),
+  which require only the ONS statement for lookups (excluding UPRN and postcode
+  lookups). Lookups do not need the Ordnance Survey statement that boundary
+  products do.
+
+Wherever data from `ukmig` are reproduced, including in the README of each
+extraction ZIP and in the data section of reports and articles, use:
+
+> Source: Office for National Statistics licensed under the Open Government
+> Licence v.3.0.
+
+and say that the data have been adapted (cleaned and restructured) from the
+originals. Each extraction ZIP should name the ONS datasets it draws on.
 
 ## Maintaining this record
 
 When adding or replacing a source, record its publisher, dataset title, exact
 download or edition URL, download date, release/revision date, local filename,
-coverage, geography vintage, and applicable licence/attribution statement.
-Licence statements for these exact local editions have not yet been captured.
+coverage, geography vintage, and applicable licence/attribution statement, and
+update the licence and attribution section above.
 Keep unknown details explicit rather than using filesystem timestamps as
 download dates. Keep transformation details beside the relevant cleaning code.
